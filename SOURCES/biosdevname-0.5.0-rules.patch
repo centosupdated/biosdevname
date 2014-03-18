@@ -1,21 +1,35 @@
-diff -up biosdevname-0.5.0/biosdevname.rules.in.new biosdevname-0.5.0/biosdevname.rules.in
---- biosdevname-0.5.0/biosdevname.rules.in.new	2013-03-12 13:26:06.000000000 +0100
-+++ biosdevname-0.5.0/biosdevname.rules.in	2013-09-02 19:07:01.953956219 +0200
-@@ -1,7 +1,8 @@
+diff --git a/biosdevname.rules.in b/biosdevname.rules.in
+index 6379164..2e73207 100644
+--- a/biosdevname.rules.in
++++ b/biosdevname.rules.in
+@@ -1,7 +1,12 @@
  SUBSYSTEM!="net", GOTO="netdevicename_end"
 -KERNEL!="eth*",   GOTO="netdevicename_end"
  ACTION!="add",    GOTO="netdevicename_end"
  NAME=="?*",       GOTO="netdevicename_end"
 +ATTR{type}!="1",  GOTO="netdevicename_end"
 +ENV{DEVTYPE}=="?*", GOTO="netdevicename_end"
++
++
++# whitelist all Dell systems
++ATTR{[dmi/id]sys_vendor}=="Dell*", ENV{UDEV_BIOSDEVNAME}="1"
  
  # kernel command line "biosdevname={0|1}" can turn off/on biosdevname
  IMPORT{cmdline}="biosdevname"
-@@ -18,6 +19,6 @@ LABEL="netdevicename_start"
+@@ -11,13 +16,13 @@ ENV{biosdevname}=="?*", ENV{UDEV_BIOSDEVNAME}="$env{biosdevname}"
+ ENV{UDEV_BIOSDEVNAME}=="0", GOTO="netdevicename_end"
+ ENV{UDEV_BIOSDEVNAME}=="1", GOTO="netdevicename_start"
+ 
+-# uncomment the next line for biosdevname to be off by default
+-# GOTO="netdevicename_end"
++# off by default
++GOTO="netdevicename_end"
+ 
+ LABEL="netdevicename_start"
  
  # using NAME= instead of setting INTERFACE_NAME, so that persistent
  # names aren't generated for these devices, they are "named" on each boot.
 -PROGRAM="/sbin/biosdevname --policy physical -i %k", NAME="%c",  OPTIONS+="string_escape=replace"
-+SUBSYSTEMS=="pci", PROGRAM="/sbin/biosdevname --policy physical -i %k", NAME="%c",  OPTIONS+="string_escape=replace"
++SUBSYSTEMS=="pci", PROGRAM="/usr/sbin/biosdevname --smbios 2.6 --nopirq --policy physical -i %k", NAME="%c",  OPTIONS+="string_escape=replace"
  
  LABEL="netdevicename_end"

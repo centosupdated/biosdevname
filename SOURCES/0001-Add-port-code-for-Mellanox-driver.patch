@@ -1,0 +1,157 @@
+From c140ce659a204d67e4cc61d2191443123f7dd970 Mon Sep 17 00:00:00 2001
+From: Jordan Hargrave <Jordan_Hargrave@dell.com>
+Date: Mon, 3 Mar 2014 11:06:44 -0600
+Subject: [PATCH] Add port code for Mellanox driver
+
+---
+ configure.ac        |  2 +-
+ src/bios_device.c   | 47 ++++++++++++++++++++++++++++++++++-------------
+ src/bios_device.h   |  2 ++
+ src/naming_policy.c | 12 +++++++++---
+ 4 files changed, 46 insertions(+), 17 deletions(-)
+
+diff --git a/configure.ac b/configure.ac
+index e75e64a..d08d42f 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -3,7 +3,7 @@
+ # vim:tw=0:ts=8:sw=8:et
+ 
+ AC_PREREQ(2.59)
+-AC_INIT([biosdevname],[0.5.0],[Jordan_Hargrave@dell.com])
++AC_INIT([biosdevname],[0.5.1],[Jordan_Hargrave@dell.com])
+ AC_LANG([C])
+ AC_USE_SYSTEM_EXTENSIONS
+ AC_CONFIG_SRCDIR([src/read_proc.c])
+diff --git a/src/bios_device.c b/src/bios_device.c
+index 132877e..ba0661f 100644
+--- a/src/bios_device.c
++++ b/src/bios_device.c
+@@ -212,6 +212,16 @@ static void sort_device_list(struct libbiosdevname_state *state)
+ 	list_splice(&sorted_devices, &state->bios_devices);
+ }
+ 
++/* Check for Mellanox/Chelsio drivers */
++int ismultiport(const char *driver)
++{
++	if (!strncmp(driver, "mlx", 3))
++		return 1;
++	if (!strncmp(driver, "cxgb", 4))
++		return 1;
++	return 0;
++}
++
+ static void match_pci_and_eth_devs(struct libbiosdevname_state *state)
+ {
+ 	struct pci_device *p;
+@@ -223,20 +233,30 @@ static void match_pci_and_eth_devs(struct libbiosdevname_state *state)
+ 		if (!is_pci_network(p))
+ 			continue;
+ 
++		/* Loop through all ether devices to find match */
+ 		unparse_pci_name(pci_name, sizeof(pci_name), p->pci_dev);
+-		n = find_net_device_by_bus_info(state, pci_name);
+-		if (!n)
+-			continue;
+-
+-		b = malloc(sizeof(*b));
+-		if (!b)
+-			continue;
+-		memset(b, 0, sizeof(*b));
+-		INIT_LIST_HEAD(&b->node);
+-		b->pcidev = p;
+-		b->netdev = n;
+-		claim_netdev(b->netdev);
+-		list_add(&b->node, &state->bios_devices);
++		list_for_each_entry(n, &state->network_devices, node) {
++			if (strncmp(n->drvinfo.bus_info, pci_name, sizeof(n->drvinfo.bus_info)))
++				continue;
++			b = malloc(sizeof(*b));
++			if (!b)
++				continue;
++			memset(b, 0, sizeof(*b));
++			INIT_LIST_HEAD(&b->node);
++			b->pcidev = p;
++			b->netdev = n;
++			b->port = NULL;
++			if (ismultiport(n->drvinfo.driver)) {
++				b->port = malloc(sizeof(struct pci_port));
++				if (b->port != NULL) {
++					b->port->port = n->devid+1;
++					b->port->pfi = p->is_sriov_virtual_function ?
++						p->vf_index : -1;
++				}
++			}
++			claim_netdev(b->netdev);
++			list_add(&b->node, &state->bios_devices);
++		}
+ 	}
+ }
+ 
+@@ -258,6 +278,7 @@ static void match_unknown_eths(struct libbiosdevname_state *state)
+ 		memset(b, 0, sizeof(*b));
+ 		INIT_LIST_HEAD(&b->node);
+ 		b->netdev = n;
++		b->port = NULL;
+ 		list_add(&b->node, &state->bios_devices);
+ 	}
+ }
+diff --git a/src/bios_device.h b/src/bios_device.h
+index 690ed6f..158a2af 100644
+--- a/src/bios_device.h
++++ b/src/bios_device.h
+@@ -12,12 +12,14 @@
+ #include "pci.h"
+ #include "naming_policy.h"
+ 
++struct pci_port;
+ 
+ struct bios_device {
+ 	struct list_head node;
+ 	struct network_device *netdev;
+ 	struct pci_device *pcidev;
+ 	char *bios_name;
++	struct pci_port *port;
+ 	int duplicate;
+ };
+ 
+diff --git a/src/naming_policy.c b/src/naming_policy.c
+index 4f2033c..7138a4b 100644
+--- a/src/naming_policy.c
++++ b/src/naming_policy.c
+@@ -55,7 +55,9 @@ static void use_physical(const struct libbiosdevname_state *state, const char *p
+ 					vf = vf->vpd_pf;
+ 				if (vf->pf)
+ 				  	vf = vf->pf;
+-				if (vf->uses_sysfs & HAS_SYSFS_INDEX)
++				if (dev->port)
++					portnum = dev->port->port;
++				else if (vf->uses_sysfs & HAS_SYSFS_INDEX)
+ 					portnum = vf->sysfs_index;
+ 				else if (vf->uses_smbios & HAS_SMBIOS_INSTANCE && is_pci_smbios_type_ethernet(vf))
+ 					portnum = vf->smbios_instance;
+@@ -68,7 +70,9 @@ static void use_physical(const struct libbiosdevname_state *state, const char *p
+ 			}
+ 			else if (dev->pcidev->physical_slot < PHYSICAL_SLOT_UNKNOWN) {
+ 				snprintf(location, sizeof(location), "p%u", dev->pcidev->physical_slot);
+-				if (dev->pcidev->vpd_port < INT_MAX)
++				if (dev->port)
++					portnum = dev->port->port;
++				else if (dev->pcidev->vpd_port < INT_MAX)
+ 					portnum = dev->pcidev->vpd_port;
+ 				else if (!dev->pcidev->is_sriov_virtual_function)
+ 				  	portnum = dev->pcidev->index_in_slot;
+@@ -78,7 +82,9 @@ static void use_physical(const struct libbiosdevname_state *state, const char *p
+ 				known=1;
+ 			}
+ 
+-			if (dev->pcidev->is_sriov_virtual_function)
++			if (dev->port && dev->port->pfi != -1)
++				snprintf(interface, sizeof(interface), "_%u", dev->port->pfi);
++			else if (dev->pcidev->is_sriov_virtual_function)
+ 				snprintf(interface, sizeof(interface), "_%u", dev->pcidev->vf_index);
+ 			else if (dev->pcidev->vpd_pfi < INT_MAX)
+ 				snprintf(interface, sizeof(interface), "_%u", dev->pcidev->vpd_pfi);
+-- 
+1.8.4.2
+

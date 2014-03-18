@@ -1,6 +1,6 @@
 Name:		biosdevname
 Version:	0.5.0
-Release:	5%{?dist}
+Release:	10%{?dist}
 Summary:	Udev helper for naming devices per BIOS names
 
 Group:		System Environment/Base
@@ -26,6 +26,11 @@ Patch1: biosdevname-0.5.0-rules.patch
 Patch2: 0001-CoverityScan-update.patch
 Patch3: 0001-Fix-regression-introduced-by-the-addslot-function.patch
 Patch4: 0001-Place-udev-rules-to-usr-lib.patch
+Patch5: 0001-Stop-reading-VPD-data-once-VPD-R-section-has-been-re.patch
+Patch6: 0001-Scan-for-devid-for-Mellanox-cards.patch
+Patch7: 0001-Add-port-structure-to-PCI-device-handle-multiple-por.patch
+Patch8: 0001-Cleanup-SRIOV-scanner-code.patch
+Patch9: 0001-Add-port-code-for-Mellanox-driver.patch
 
 %description
 biosdevname in its simplest form takes a kernel device name as an
@@ -41,6 +46,11 @@ name (e.g. eth0).
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
 
 
 %build
@@ -66,6 +76,21 @@ make install install-data DESTDIR=%{buildroot}
 
 
 %changelog
+* Tue Mar 18 2014 Michal Sekletar <msekleta@redhat.com> - 0.5.0-10
+- rename Mellanox card correctly (#1067135)
+
+* Thu Mar 06 2014 Lukáš Nykrýn <lnykryn@redhat.com> - 0.5.0-9
+- stop reading VPD data once VPD-R section has been read (#1054414)
+
+* Fri Feb 28 2014 Lukáš Nykrýn <lnykryn@redhat.com> - 0.5.0-8
+- remove KERNEL!="eth*", GOTO="netdevicename_end" (#1069817)
+
+* Mon Feb 10 2014 Lukáš Nykrýn <lnykryn@redhat.com> - 0.5.0-7
+- Change 71-biosdevname.rules to match rhel6 setup (#1054170)
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 0.5.0-6
+- Mass rebuild 2013-12-27
+
 * Fri Sep 20 2013 Václav Pavlín <vpavlin@redhat.com> - 0.5.0-5
 - Fix regression introduced by the addslot function
 - CoverityScan fixes

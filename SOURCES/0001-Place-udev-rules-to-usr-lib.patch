@@ -9,18 +9,6 @@ Subject: [PATCH] Place udev rules to /usr/lib
  2 files changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/biosdevname.rules.in b/biosdevname.rules.in
-index 0a32aa5..eb2ed3c 100644
---- a/biosdevname.rules.in
-+++ b/biosdevname.rules.in
-@@ -19,6 +19,6 @@ LABEL="netdevicename_start"
- 
- # using NAME= instead of setting INTERFACE_NAME, so that persistent
- # names aren't generated for these devices, they are "named" on each boot.
--SUBSYSTEMS=="pci", PROGRAM="/sbin/biosdevname --policy physical -i %k", NAME="%c",  OPTIONS+="string_escape=replace"
-+SUBSYSTEMS=="pci", PROGRAM="/usr/sbin/biosdevname --policy physical -i %k", NAME="%c",  OPTIONS+="string_escape=replace"
- 
- LABEL="netdevicename_end"
-diff --git a/configure.ac b/configure.ac
 index e26ba98..8c12cb8 100644
 --- a/configure.ac
 +++ b/configure.ac
