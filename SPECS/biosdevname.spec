@@ -1,6 +1,6 @@
 Name:		biosdevname
-Version:	0.5.0
-Release:	10%{?dist}
+Version:	0.6.1
+Release:	2%{?dist}
 Summary:	Udev helper for naming devices per BIOS names
 
 Group:		System Environment/Base
@@ -21,16 +21,8 @@ BuildRequires:	automake
 # for ownership of /etc/udev/rules.d
 Requires: udev
 
-Patch0: 0001-Update-help-and-man-to-cover-all-possible-arguments.patch
-Patch1: biosdevname-0.5.0-rules.patch
-Patch2: 0001-CoverityScan-update.patch
-Patch3: 0001-Fix-regression-introduced-by-the-addslot-function.patch
-Patch4: 0001-Place-udev-rules-to-usr-lib.patch
-Patch5: 0001-Stop-reading-VPD-data-once-VPD-R-section-has-been-re.patch
-Patch6: 0001-Scan-for-devid-for-Mellanox-cards.patch
-Patch7: 0001-Add-port-structure-to-PCI-device-handle-multiple-por.patch
-Patch8: 0001-Cleanup-SRIOV-scanner-code.patch
-Patch9: 0001-Add-port-code-for-Mellanox-driver.patch
+Patch0: biosdevname-0.6.1-rules.patch
+Patch1: 0001-Place-udev-rules-to-usr-lib.patch
 
 %description
 biosdevname in its simplest form takes a kernel device name as an
@@ -43,14 +35,6 @@ name (e.g. eth0).
 %setup -q
 %patch0 -p1
 %patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
 
 
 %build
@@ -76,6 +60,12 @@ make install install-data DESTDIR=%{buildroot}
 
 
 %changelog
+* Thu Jan 08 2015 Michal Sekletar <msekleta@redhat.com> - 0.6.1-2
+- fix up incorrectly generated patch
+
+* Fri Dec 05 2014 Michal Sekletar <msekleta@redhat.com> - 0.6.1-1
+- rebase to 0.6.1 (#1145572)
+
 * Tue Mar 18 2014 Michal Sekletar <msekleta@redhat.com> - 0.5.0-10
 - rename Mellanox card correctly (#1067135)
 
