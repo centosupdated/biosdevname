@@ -1,6 +1,6 @@
 Name:		biosdevname
-Version:	0.6.1
-Release:	2%{?dist}
+Version:	0.6.2
+Release:	1%{?dist}
 Summary:	Udev helper for naming devices per BIOS names
 
 Group:		System Environment/Base
@@ -42,7 +42,6 @@ autoreconf -iv
 #If configure script doesn't exist generate it with autogen script
 [ -e ./configure ] || ./autogen.sh --no-configure
 
-# this is a udev rule, so it needs to live in / rather than /usr
 %configure --disable-rpath --prefix=%{_prefix} --sbindir=%{_prefix}/sbin
 make %{?_smp_mflags}
 
@@ -60,6 +59,9 @@ make install install-data DESTDIR=%{buildroot}
 
 
 %changelog
+* Fri Jun 12 2015 Michal Sekletar <msekleta@redhat.com> - 0.6.2-1
+- rebase to 0.6.2 (#1182849)
+
 * Thu Jan 08 2015 Michal Sekletar <msekleta@redhat.com> - 0.6.1-2
 - fix up incorrectly generated patch
 
